@@ -12,7 +12,12 @@ jobs:
       - name: Unzip project
         run: |
           mkdir -p project
-          unzip -o yawmiyat_almuslim_native_android.zip -d project
+          ZIPFILE=$(ls -1 *.zip | head -n 1)
+          echo "Found zip: $ZIPFILE"
+          unzip -o "$ZIPFILE" -d project
+          PROJ_DIR=$(dirname "$(find project -name settings.gradle.kts | head -n 1)")
+          echo "PROJ_DIR=$PROJ_DIR" >> $GITHUB_ENV
+          echo "Project dir: $PROJ_DIR"
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -21,10 +26,11 @@ jobs:
         with:
           gradle-version: '8.7'
       - name: Build Debug APK
-        working-directory: project/YawmiyatAlmuslimAndroid
-        run: gradle assembleDebug --no-daemon
+        run: |
+          cd "$PROJ_DIR"
+          gradle assembleDebug --no-daemon
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: YawmiyatAlmuslim-Native-APK
-          path: project/YawmiyatAlmuslimAndroid/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJ_DIR }}/app/build/outputs/apk/debug/app-debug.apk
